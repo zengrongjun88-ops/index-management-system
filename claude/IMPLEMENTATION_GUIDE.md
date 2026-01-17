@@ -2,7 +2,7 @@
 
 > **版本**: v1.0.0
 > **更新时间**: 2026-01-17
-> **当前进度**: Phase 1 已完成 ✅
+> **当前进度**: Phase 1-5 已完成 ✅✅✅✅✅
 
 ---
 
@@ -47,7 +47,167 @@
 
 ---
 
-## 二、Phase 2-5 实施路线图
+## 二、Phase 2 实施总结
+
+### ✅ 已完成任务（业务分类体系）
+
+1. **实体和Mapper**
+   - ✅ BusinessSector、DataDomain、BusinessProcess 实体类
+   - ✅ 3个Mapper接口（支持编码查询、级联统计）
+
+2. **DTO层**
+   - ✅ 9个DTO（每个模块Create/Update/Query各1个）
+
+3. **Service层**
+   - ✅ 3个Service接口和实现类
+   - ✅ 完整CRUD操作
+   - ✅ 业务校验（编码唯一性、级联删除检查）
+
+4. **Controller层**
+   - ✅ BusinessCategoryController（21个API接口）
+
+### 📊 代码统计
+
+| 类型 | 文件数 | 代码行数 |
+|-----|-------|---------|
+| 实体类 | 3 | ~250 |
+| Mapper | 3 | ~150 |
+| DTO | 9 | ~400 |
+| Service | 6 | ~650 |
+| Controller | 1 | ~200 |
+| **总计** | **22** | **~1650** |
+
+---
+
+## 三、Phase 3 实施总结
+
+### ✅ 已完成任务（数据源与元数据管理）
+
+1. **实体和Mapper**
+   - ✅ DataSource、MetadataTable、MetadataField 实体类
+   - ✅ 3个Mapper接口
+
+2. **DTO层**
+   - ✅ 5个DTO（数据源管理 + 元数据同步）
+
+3. **Service层**
+   - ✅ DataSourceService（密码AES加密/解密）
+   - ✅ MetadataService（核心：元数据同步）
+   - ✅ JDBC动态连接测试
+   - ✅ SHOW TABLES + DESC table 元数据同步
+
+4. **Controller层**
+   - ✅ DataSourceController（8个API接口）
+   - ✅ MetadataController（5个API接口）
+
+### 📊 代码统计
+
+| 类型 | 文件数 | 代码行数 |
+|-----|-------|---------|
+| 实体类 | 3 | ~300 |
+| Mapper | 3 | ~200 |
+| DTO | 5 | ~250 |
+| Service | 4 | ~750 |
+| Controller | 2 | ~150 |
+| **总计** | **17** | **~1650** |
+
+---
+
+## 四、Phase 4 实施总结
+
+### ✅ 已完成任务（原子指标管理）
+
+1. **实体和Mapper**
+   - ✅ AtomicMetric 实体类
+   - ✅ AtomicMetricMapper 接口
+
+2. **DTO层**
+   - ✅ 4个DTO（Create/Update/Query/SqlValidate）
+
+3. **Service层**
+   - ✅ AtomicMetricService 接口和实现
+   - ✅ SQL基础校验（危险操作检测、聚合函数检测）
+   - ✅ 状态管理（draft/pending/published/offline）
+
+4. **Controller层**
+   - ✅ AtomicMetricController（9个API接口）
+
+### 📊 代码统计
+
+| 类型 | 文件数 | 代码行数 |
+|-----|-------|---------|
+| 实体类 | 1 | ~80 |
+| Mapper | 1 | ~80 |
+| DTO | 4 | ~200 |
+| Service | 2 | ~350 |
+| Controller | 1 | ~130 |
+| **总计** | **9** | **~840** |
+
+---
+
+## 五、Phase 5 实施总结
+
+### ✅ 已完成任务（派生指标管理）
+
+1. **实体和Mapper**
+   - ✅ DerivedMetric 实体类
+   - ✅ DerivedMetricMapper 接口
+
+2. **DTO层**
+   - ✅ 4个DTO（Create/Update/Query/SqlGenerate）
+
+3. **Service层（核心功能）**
+   - ✅ DerivedMetricService 接口和实现
+   - ✅ **SQL自动生成引擎**（使用SqlBuilderUtil）
+   - ✅ 时间周期计算（5种类型）
+   - ✅ 业务限定JSON解析
+   - ✅ 统计维度GROUP BY
+
+4. **Controller层**
+   - ✅ DerivedMetricController（9个API接口）
+
+### 📊 代码统计
+
+| 类型 | 文件数 | 代码行数 |
+|-----|-------|---------|
+| 实体类 | 1 | ~90 |
+| Mapper | 1 | ~85 |
+| DTO | 4 | ~210 |
+| Service | 2 | ~420 |
+| Controller | 1 | ~135 |
+| **总计** | **9** | **~940** |
+
+---
+
+## 六、MVP总体统计
+
+### 📊 完整统计数据
+
+| Phase | 功能模块 | 文件数 | 代码行数 | API接口数 |
+|-------|---------|-------|---------|-----------|
+| Phase 1 | 基础框架 | 16 | ~1450 | 2 |
+| Phase 2 | 业务分类体系 | 22 | ~1650 | 21 |
+| Phase 3 | 数据源管理 | 17 | ~1650 | 13 |
+| Phase 4 | 原子指标 | 9 | ~840 | 9 |
+| Phase 5 | 派生指标 | 9 | ~940 | 9 |
+| **总计** | **5大模块** | **73** | **~6530** | **54** |
+
+### ✅ 核心功能清单
+
+- ✅ 业务板块/数据域/业务过程三级分类管理
+- ✅ 数据源管理（MySQL连接、密码AES加密）
+- ✅ JDBC连接测试
+- ✅ 元数据同步（表+字段）
+- ✅ 原子指标全生命周期管理
+- ✅ SQL校验（危险操作检测）
+- ✅ 派生指标SQL自动生成
+- ✅ 时间周期计算（5种类型）
+- ✅ 业务限定JSON解析
+- ✅ 统计维度GROUP BY
+
+---
+
+## 七、Phase 2-5 技术实现细节
 
 ### Phase 2: 业务分类体系（3天）
 
