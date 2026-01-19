@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大数据指标管理系统 - 功能验收演示</title>
+
+    <!-- Ant Design CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/antd@5.12.0/dist/reset.css">
+
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+
+    <!-- Ant Design -->
+    <script src="https://unpkg.com/dayjs@1.11.10/dayjs.min.js"></script>
+    <script src="https://unpkg.com/antd@5.12.0/dist/antd.js"></script>
+
+    <!-- Ant Design Icons -->
+    <script src="https://unpkg.com/@ant-design/icons@5.2.6/dist/index.umd.js"></script>
+
+    <!-- Babel Standalone for JSX -->
+    <script src="https://unpkg.com/@babel/standalone@7.23.5/babel.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f0f2f5;
+        }
+
+        #root {
+            min-height: 100vh;
+        }
+
+        .layout-container {
+            min-height: 100vh;
+        }
+
+        .layout-header {
+            background: #001529;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            color: white;
+        }
+
+        .header-logo {
+            font-size: 20px;
+            font-weight: bold;
+            margin-left: 16px;
+        }
+
+        .header-right {
+            color: rgba(255,255,255,0.65);
+        }
+
+        .layout-sider {
+            background: #001529;
+        }
+
+        .layout-content {
+            padding: 24px;
+            min-height: calc(100vh - 64px);
+        }
+
+        .page-header {
+            margin-bottom: 24px;
+        }
+
+        .page-header h2 {
+            font-size: 24px;
+            font-weight: 600;
+            color: #262626;
+            margin: 0;
+        }
+
+        .table-operations {
+            margin-bottom: 16px;
+        }
+
+        .status-tag {
+            border-radius: 2px;
+        }
+
+        .stat-card {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 30px;
+            font-weight: bold;
+            margin: 12px 0;
+        }
+
+        .stat-title {
+            color: rgba(0,0,0,0.45);
+            font-size: 14px;
+        }
+
+        .demo-banner {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 16px 24px;
+            margin-bottom: 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .demo-banner h3 {
+            margin: 0 0 8px 0;
+            font-size: 18px;
+        }
+
+        .demo-banner p {
+            margin: 0;
+            opacity: 0.9;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const {
+            Layout, Menu, Table, Button, Modal, Form, Input, Select,
+            message, Card, Row, Col, Statistic, Tag, Space, Popconfirm,
+            Tabs, Drawer, InputNumber, Radio, Switch, Descriptions
+        } = antd;
+        const {
+            DashboardOutlined, ApartmentOutlined, DatabaseOutlined,
+            FundOutlined, PlusOutlined, EditOutlined, DeleteOutlined,
+            SearchOutlined, CheckOutlined, CloseOutlined, SendOutlined,
+            ApiOutlined, SyncOutlined, CloudUploadOutlined, MenuFoldOutlined,
+            MenuUnfoldOutlined, UserOutlined
+        } = icons;
+        const { Header, Sider, Content } = Layout;
+        const { useState, useEffect } = React;
+
+        // ==================== Mock数据 ====================
+        const mockData = {
+            // 业务板块
+            sectors: [
+                { id: 1, sectorCode: 'TRADE', sectorName: '交易板块', description: '交易相关业务', responsibleDept: '交易部', responsiblePerson: '张三', sortOrder: 1, createTime: '2024-01-15 10:00:00' },
+                { id: 2, sectorCode: 'USER', sectorName: '用户板块', description: '用户相关业务', responsibleDept: '用户部', responsiblePerson: '李四', sortOrder: 2, createTime: '2024-01-15 10:05:00' },
+                { id: 3, sectorCode: 'PRODUCT', sectorName: '商品板块', description: '商品相关业务', responsibleDept: '商品部', responsiblePerson: '王五', sortOrder: 3, createTime: '2024-01-15 10:10:00' },
+            ],
+
+            // 数据域
+            domains: [
+                { id: 1, sectorId: 1, sectorName: '交易板块', domainCode: 'ORDER', domainName: '订单域', description: '订单相关数据', responsiblePerson: '张三', sortOrder: 1, createTime: '2024-01-15 11:00:00' },
+                { id: 2, sectorId: 1, sectorName: '交易板块', domainCode: 'PAYMENT', domainName: '支付域', description: '支付相关数据', responsiblePerson: '李四', sortOrder: 2, createTime: '2024-01-15 11:05:00' },
+                { id: 3, sectorId: 2, sectorName: '用户板块', domainCode: 'MEMBER', domainName: '会员域', description: '会员相关数据', responsiblePerson: '王五', sortOrder: 3, createTime: '2024-01-15 11:10:00' },
+            ],
+
+            // 业务过程
+            processes: [
+                { id: 1, domainId: 1, domainName: '订单域', sectorName: '交易板块', processCode: 'ORDER_CREATE', processName: '下单', description: '用户下单业务过程', businessRules: '用户选择商品后创建订单', responsiblePerson: '张三', sortOrder: 1, createTime: '2024-01-15 12:00:00' },
+                { id: 2, domainId: 1, domainName: '订单域', sectorName: '交易板块', processCode: 'ORDER_PAY', processName: '支付', description: '订单支付业务过程', businessRules: '用户完成订单支付', responsiblePerson: '李四', sortOrder: 2, createTime: '2024-01-15 12:05:00' },
+                { id: 3, domainId: 2, domainName: '支付域', sectorName: '交易板块', processCode: 'REFUND', processName: '退款', description: '订单退款业务过程', businessRules: '用户申请退款', responsiblePerson: '王五', sortOrder: 3, createTime: '2024-01-15 12:10:00' },
+            ],
+
+            // 数据源
+            dataSources: [
+                { id: 1, sourceCode: 'DS_MYSQL_01', sourceName: 'MySQL生产库', sourceType: 'MySQL', connectionUrl: 'jdbc:mysql://localhost:3306/prod', username: 'root', environment: 'PROD', description: '生产环境MySQL数据库', responsiblePerson: '张三', createTime: '2024-01-10 09:00:00' },
+                { id: 2, sourceCode: 'DS_HIVE_01', sourceName: 'Hive数仓', sourceType: 'Hive', connectionUrl: 'jdbc:hive2://localhost:10000/dw', username: 'hive', environment: 'PROD', description: 'Hive数据仓库', responsiblePerson: '李四', createTime: '2024-01-10 09:30:00' },
+                { id: 3, sourceCode: 'DS_CLICKHOUSE_01', sourceName: 'ClickHouse集群', sourceType: 'ClickHouse', connectionUrl: 'jdbc:clickhouse://localhost:8123/default', username: 'default', environment: 'PROD', description: 'ClickHouse OLAP数据库', responsiblePerson: '王五', createTime: '2024-01-10 10:00:00' },
+            ],
+
+            // 元数据表
+            metadataTables: [
+                { id: 1, sourceId: 1, sourceName: 'MySQL生产库', tableName: 'order_info', tableComment: '订单信息表', databaseName: 'trade_db', tableType: 'TABLE', updateTime: '2024-01-18 10:00:00' },
+                { id: 2, sourceId: 1, sourceName: 'MySQL生产库', tableName: 'user_info', tableComment: '用户信息表', databaseName: 'user_db', tableType: 'TABLE', updateTime: '2024-01-18 10:30:00' },
+                { id: 3, sourceId: 2, sourceName: 'Hive数仓', tableName: 'dw_order_detail', tableComment: '订单明细表', databaseName: 'dw', tableType: 'TABLE', updateTime: '2024-01-18 11:00:00' },
+            ],
+
+            // 元数据字段
+            metadataFields: {
+                1: [
+                    { id: 1, tableId: 1, fieldName: 'order_id', fieldType: 'BIGINT', fieldComment: '订单ID', isNullable: false, isPrimaryKey: true },
+                    { id: 2, tableId: 1, fieldName: 'user_id', fieldType: 'BIGINT', fieldComment: '用户ID', isNullable: false, isPrimaryKey: false },
+                    { id: 3, tableId: 1, fieldName: 'order_amount', fieldType: 'DECIMAL(10,2)', fieldComment: '订单金额', isNullable: false, isPrimaryKey: false },
+                    { id: 4, tableId: 1, fieldName: 'create_time', fieldType: 'DATETIME', fieldComment: '创建时间', isNullable: false, isPrimaryKey: false },
+                ],
+                2: [
+                    { id: 5, tableId: 2, fieldName: 'user_id', fieldType: 'BIGINT', fieldComment: '用户ID', isNullable: false, isPrimaryKey: true },
+                    { id: 6, tableId: 2, fieldName: 'user_name', fieldType: 'VARCHAR(100)', fieldComment: '用户名', isNullable: false, isPrimaryKey: false },
+                    { id: 7, tableId: 2, fieldName: 'mobile', fieldType: 'VARCHAR(20)', fieldComment: '手机号', isNullable: true, isPrimaryKey: false },
+                ],
+            },
+
+            // 原子指标
+            atomicMetrics: [
+                { id: 1, metricCode: 'METRIC_ORDER_AMT', metricName: '订单金额', businessProcessId: 1, businessProcessName: '下单', dataType: 'DECIMAL', aggregationType: 'SUM', sourceTable: 'order_info', sourceField: 'order_amount', calculationLogic: 'SUM(order_amount)', businessCaliber: '统计订单总金额', responsiblePerson: '张三', unit: '元', status: 'published', createTime: '2024-01-16 10:00:00' },
+                { id: 2, metricCode: 'METRIC_ORDER_CNT', metricName: '订单数量', businessProcessId: 1, businessProcessName: '下单', dataType: 'BIGINT', aggregationType: 'COUNT', sourceTable: 'order_info', sourceField: 'order_id', calculationLogic: 'COUNT(DISTINCT order_id)', businessCaliber: '统计订单总数', responsiblePerson: '李四', unit: '个', status: 'published', createTime: '2024-01-16 10:30:00' },
+                { id: 3, metricCode: 'METRIC_USER_CNT', metricName: '用户数量', businessProcessId: 1, businessProcessName: '下单', dataType: 'BIGINT', aggregationType: 'COUNT_DISTINCT', sourceTable: 'order_info', sourceField: 'user_id', calculationLogic: 'COUNT(DISTINCT user_id)', businessCaliber: '统计下单用户数', responsiblePerson: '王五', unit: '人', status: 'pending', createTime: '2024-01-16 11:00:00' },
+                { id: 4, metricCode: 'METRIC_AVG_AMT', metricName: '平均订单金额', businessProcessId: 1, businessProcessName: '下单', dataType: 'DECIMAL', aggregationType: 'AVG', sourceTable: 'order_info', sourceField: 'order_amount', calculationLogic: 'AVG(order_amount)', businessCaliber: '订单平均金额', responsiblePerson: '张三', unit: '元', status: 'draft', createTime: '2024-01-16 11:30:00' },
+            ],
+
+            // 派生指标
+            derivedMetrics: [
+                { id: 1, metricCode: 'DERIVED_ARPU', metricName: '用户平均价值', businessProcessId: 1, businessProcessName: '下单', atomicMetricIds: [1, 2], calculationFormula: '订单金额 / 用户数量', businessCaliber: '每个用户的平均贡献金额', timePeriod: { type: 'THIS_MONTH' }, qualifiers: [], responsiblePerson: '张三', status: 'published', createTime: '2024-01-17 10:00:00' },
+                { id: 2, metricCode: 'DERIVED_CONVERSION', metricName: '转化率', businessProcessId: 2, businessProcessName: '支付', atomicMetricIds: [2], calculationFormula: '支付订单数 / 总订单数 * 100', businessCaliber: '订单支付转化率', timePeriod: { type: 'LAST_N_DAYS', value: 7 }, qualifiers: [{ qualifierType: 'CONDITION', qualifierName: '订单状态', qualifierValue: '已支付', filterCondition: 'order_status = "PAID"' }], responsiblePerson: '李四', status: 'pending', createTime: '2024-01-17 11:00:00' },
+            ],
+        };
+
+        // ==================== 主应用组件 ====================
+        const App = () => {
+            const [collapsed, setCollapsed] = useState(false);
+            const [currentMenu, setCurrentMenu] = useState('dashboard');
+
+            const menuItems = [
+                {
+                    key: 'dashboard',
+                    icon: React.createElement(DashboardOutlined),
+                    label: '仪表板',
+                },
+                {
+                    key: 'business',
+                    icon: React.createElement(ApartmentOutlined),
+                    label: '业务分类',
+                    children: [
+                        { key: 'sector', label: '业务板块' },
+                        { key: 'domain', label: '数据域' },
+                        { key: 'process', label: '业务过程' },
+                    ],
+                },
+                {
+                    key: 'datasource',
+                    icon: React.createElement(DatabaseOutlined),
+                    label: '数据源管理',
+                    children: [
+                        { key: 'datasource-list', label: '数据源列表' },
+                        { key: 'metadata', label: '元数据管理' },
+                    ],
+                },
+                {
+                    key: 'metrics',
+                    icon: React.createElement(FundOutlined),
+                    label: '指标管理',
+                    children: [
+                        { key: 'atomic', label: '原子指标' },
+                        { key: 'derived', label: '派生指标' },
+                    ],
+                },
+            ];
+
+            const renderContent = () => {
+                switch (currentMenu) {
+                    case 'dashboard':
+                        return React.createElement(Dashboard);
+                    case 'sector':
+                        return React.createElement(SectorManagement);
+                    case 'domain':
+                        return React.createElement(DomainManagement);
+                    case 'process':
+                        return React.createElement(ProcessManagement);
+                    case 'datasource-list':
+                        return React.createElement(DataSourceManagement);
+                    case 'metadata':
+                        return React.createElement(MetadataManagement);
+                    case 'atomic':
+                        return React.createElement(AtomicMetricManagement);
+                    case 'derived':
+                        return React.createElement(DerivedMetricManagement);
+                    default:
+                        return React.createElement(Dashboard);
+                }
+            };
+
+            return React.createElement(
+                Layout,
+                { className: 'layout-container' },
+                React.createElement(
+                    Sider,
+                    {
+                        trigger: null,
+                        collapsible: true,
+                        collapsed: collapsed,
+                        className: 'layout-sider',
+                        width: 240
+                    },
+                    React.createElement(
+                        'div',
+                        { style: { height: '32px', margin: '16px', background: 'rgba(255,255,255,0.2)', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 'bold' } },
+                        !collapsed && '指标管理系统'
+                    ),
+                    React.createElement(Menu, {
+                        theme: 'dark',
+                        mode: 'inline',
+                        selectedKeys: [currentMenu],
+                        items: menuItems,
+                        onClick: ({ key }) => setCurrentMenu(key),
+                    })
+                ),
+                React.createElement(
+                    Layout,
+                    null,
+                    React.createElement(
+                        Header,
+                        { className: 'layout-header' },
+                        React.createElement(
+                            'div',
+                            { className: 'header-left' },
+                            React.createElement(Button, {
+                                type: 'text',
+                                icon: collapsed ? React.createElement(MenuUnfoldOutlined) : React.createElement(MenuFoldOutlined),
+                                onClick: () => setCollapsed(!collapsed),
+                                style: { fontSize: '16px', width: 64, height: 64, color: 'white' },
+                            }),
+                            React.createElement('span', { className: 'header-logo' }, '大数据指标管理系统')
+                        ),
+                        React.createElement(
+                            'div',
+                            { className: 'header-right' },
+                            React.createElement(UserOutlined),
+                            ' 管理员'
+                        )
+                    ),
+                    React.createElement(
+                        Content,
+                        { className: 'layout-content' },
+                        React.createElement(
+                            'div',
+                            { className: 'demo-banner' },
+                            React.createElement('h3', null, '🎉 功能验收演示系统'),
+                            React.createElement('p', null, '这是一个完整的功能演示页面，所有数据均为Mock数据，不依赖后端服务。您可以自由操作所有功能，包括增删改查、状态流转等。')
+                        ),
+                        renderContent()
+                    )
+                )
+            );
+        };
+
+        // ==================== Dashboard 仪表板 ====================
+        const Dashboard = () => {
+            const stats = [
+                { title: '业务板块', value: mockData.sectors.length, icon: ApartmentOutlined, color: '#3f8600' },
+                { title: '数据源', value: mockData.dataSources.length, icon: DatabaseOutlined, color: '#1890ff' },
+                { title: '原子指标', value: mockData.atomicMetrics.length, icon: FundOutlined, color: '#cf1322' },
+                { title: '派生指标', value: mockData.derivedMetrics.length, icon: FundOutlined, color: '#faad14' },
+            ];
+
+            return React.createElement(
+                'div',
+                null,
+                React.createElement(
+                    'div',
+                    { className: 'page-header' },
+                    React.createElement('h2', null, '数据指标概览')
+                ),
+                React.createElement(
+                    Row,
+                    { gutter: [16, 16] },
+                    stats.map((stat, index) =>
+                        React.createElement(
+                            Col,
+                            { xs: 24, sm: 12, lg: 6, key: index },
+                            React.createElement(
+                                Card,
+                                null,
+                                React.createElement(
+                                    'div',
+                                    { className: 'stat-card' },
+                                    React.createElement(stat.icon, { style: { fontSize: '32px', color: stat.color } }),
+                                    React.createElement('div', { className: 'stat-value', style: { color: stat.color } }, stat.value),
+                                    React.createElement('div', { className: 'stat-title' }, stat.title)
+                                )
+                            )
+                        )
+                    )
+                ),
+                React.createElement(
+                    Row,
+                    { gutter: [16, 16], style: { marginTop: 16 } },
+                    React.createElement(
+                        Col,
+                        { span: 24 },
+                        React.createElement(
+                            Card,
+                            { title: '功能模块说明' },
+                            React.createElement(
+                                Descriptions,
+                                { column: 1, bordered: true },
+                                React.createElement(Descriptions.Item, { label: '业务分类管理' }, '包含业务板块、数据域、业务过程三个子模块，支持完整的CRUD操作'),
+                                React.createElement(Descriptions.Item, { label: '数据源管理' }, '管理各类数据源(MySQL、Hive、ClickHouse等)，支持连接测试和元数据同步'),
+                                React.createElement(Descriptions.Item, { label: '元数据管理' }, '查看和管理数据表及字段信息，支持表结构展开查看'),
+                                React.createElement(Descriptions.Item, { label: '原子指标管理' }, '定义和管理原子指标，支持草稿→待审核→已发布→已下线的完整生命周期'),
+                                React.createElement(Descriptions.Item, { label: '派生指标管理' }, '基于原子指标组合生成派生指标，支持时间周期和限定条件配置'),
+                            )
+                        )
+                    )
+                )
+            );
+        };
+
+        // ==================== 业务板块管理 ====================
+        const SectorManagement = () => {
+            const [dataSource, setDataSource] = useState([...mockData.sectors]);
+            const [modalVisible, setModalVisible] = useState(false);
+            const [editingRecord, setEditingRecord] = useState(null);
+            const [form] = Form.useForm();
+
+            const columns = [
+                { title: '板块编码', dataIndex: 'sectorCode', key: 'sectorCode', width: 150 },
+                { title: '板块名称', dataIndex: 'sectorName', key: 'sectorName', width: 200 },
+                { title: '描述', dataIndex: 'description', key: 'description', ellipsis: true },
+                { title: '负责部门', dataIndex: 'responsibleDept', key: 'responsibleDept', width: 150 },
+                { title: '负责人', dataIndex: 'responsiblePerson', key: 'responsiblePerson', width: 120 },
+                { title: '排序', dataIndex: 'sortOrder', key: 'sortOrder', width: 80 },
+                {
+                    title: '操作',
+                    key: 'action',
+                    width: 180,
+                    fixed: 'right',
+                    render: (_, record) =>
+                        React.createElement(
+                            Space,
+                            { size: 'small' },
+                            React.createElement(
+                                Button,
+                                {
+                                    type: 'link',
+                                    size: 'small',
+                                    icon: React.createElement(EditOutlined),
+                                    onClick: () => handleEdit(record),
+                                },
+                                '编辑'
+                            ),
+                            React.createElement(
+                                Popconfirm,
+                                {
+                                    title: '确定删除吗？',
+                                    onConfirm: () => handleDelete(record.id),
+                                    okText: '确定',
+                                    cancelText: '取消',
+                                },
+                                React.createElement(
+                                    Button,
+                                    {
+                                        type: 'link',
+                                        size: 'small',
+                                        danger: true,
+                                        icon: React.createElement(DeleteOutlined),
+                                    },
+                                    '删除'
+                                )
+                            )
+                        ),
+                },
+            ];
+
+            const handleAdd = () => {
+                setEditingRecord(null);
+                form.resetFields();
+                setModalVisible(true);
+            };
+
+            const handleEdit = (record) => {
+                setEditingRecord(record);
+                form.setFieldsValue(record);
+                setModalVisible(true);
+            };
+
+            const handleDelete = (id) => {
+                const newData = dataSource.filter(item => item.id !== id);
+                setDataSource(newData);
+                message.success('删除成功');
+            };
+
+            const handleOk = () => {
+                form.validateFields().then(values => {
+                    if (editingRecord) {
+                        const newData = dataSource.map(item =>
+                            item.id === editingRecord.id ? { ...item, ...values } : item
+                        );
+                        setDataSource(newData);
+                        message.success('更新成功');
+                    } else {
+                        const newRecord = {
+                            id: Date.now(),
+                            ...values,
+                            createTime: new Date().toLocaleString(),
+                        };
+                        setDataSource([...dataSource, newRecord]);
+                        message.success('创建成功');
+                    }
+                    setModalVisible(false);
+                });
+            };
+
+            return React.createElement(
+                'div',
+                null,
+                React.createElement(
+                    'div',
+                    { className: 'page-header' },
+                    React.createElement('h2', null, '业务板块管理')
+                ),
+                React.createElement(
+                    'div',
+                    { className: 'table-operations' },
+                    React.createElement(
+                        Button,
+                        {
+                            type: 'primary',
+                            icon: React.createElement(PlusOutlined),
+                            onClick: handleAdd,
+                        },
+                        '新增板块'
+                    )
+                ),
+                React.createElement(Table, {
+                    columns: columns,
+                    dataSource: dataSource,
+                    rowKey: 'id',
+                    pagination: {
+                        showSizeChanger: true,
+                        showQuickJumper: true,
+                        showTotal: (total) => `共 ${total} 条`,
+                    },
+                }),
+                React.createElement(
+                    Modal,
+                    {
+                        title: editingRecord ? '编辑业务板块' : '新增业务板块',
+                        open: modalVisible,
+                        onOk: handleOk,
+                        onCancel: () => setModalVisible(false),
+                        width: 600,
+                    },
+                    React.createElement(
+                        Form,
+                        { form: form, layout: 'vertical' },
+                        React.createElement(
+                            Form.Item,
+                            {
+                                name: 'sectorCode',
+                                label: '板块编码',
+                                rules: [{ required: true, message: '请输入板块编码' }],
+                            },
+                            React.createElement(Input, { placeholder: '请输入板块编码' })
+                        ),
+                        React.createElement(
+                            Form.Item,
+                            {
+                                name: 'sectorName',
+                                label: '板块名称',
+                                rules: [{ required: true, message: '请输入板块名称' }],
+                            },
+                            React.createElement(Input, { placeholder: '请输入板块名称' })
+                        ),
+                        React.createElement(
+                            Form.Item,
+                            { name: 'description', label: '描述' },
+                            React.createElement(Input.TextArea, { rows: 3, placeholder: '请输入描述' })
+                        ),
+                        React.createElement(
+                            Form.Item,
+                            { name: 'responsibleDept', label: '负责部门' },
+                            React.createElement(Input, { placeholder: '请输入负责部门' })
+                        ),
+                        React.createElement(
+                            Form.Item,
+                            {
+                                name: 'responsiblePerson',
+                                label: '负责人',
+                                rules: [{ required: true, message: '请输入负责人' }],
+                            },
+                            React.createElement(Input, { placeholder: '请输入负责人' })
+                        ),
+                        React.createElement(
+                            Form.Item,
+                            { name: 'sortOrder', label: '排序' },
+                            React.createElement(InputNumber, { style: { width: '100%' }, placeholder: '请输入排序' })
+                        )
+                    )
+                )
+            );
+        };
+
+        // ==================== 数据域管理（简化版，类似业务板块）====================
+        const DomainManagement = () => {
+            const [dataSource, setDataSource] = useState([...mockData.domains]);
+            const [modalVisible, setModalVisible] = useState(false);
+            const [editingRecord, setEditingRecord] = useState(null);
+            const [form] = Form.useForm();
+
+            const columns = [
+                { title: '数据域编码', dataIndex: 'domainCode', key: 'domainCode', width: 150 },
+                { title: '数据域名称', dataIndex: 'domainName', key: 'domainName', width: 200 },
+                { title: '所属板块', dataIndex: 'sectorName', key: 'sectorName', width: 150 },
+                { title: '描述', dataIndex: 'description', key: 'description', ellipsis: true },
+                { title: '负责人', dataIndex: 'responsiblePerson', key: 'responsiblePerson', width: 120 },
+                {
+                    title: '操作',
+                    key: 'action',
+                    width: 180,
+                    fixed: 'right',
+                    render: (_, record) =>
+                        React.createElement(
+                            Space,
+                            { size: 'small' },
+                            React.createElement(Button, { type: 'link', size: 'small', icon: React.createElement(EditOutlined) }, '编辑'),
+                            React.createElement(
+                                Popconfirm,
+                                { title: '确定删除吗？', okText: '确定', cancelText: '取消' },
+                                React.createElement(Button, { type: 'link', size: 'small', danger: true, icon: React.createElement(DeleteOutlined) }, '删除')
+                            )
+                        ),
+                },
+            ];
+
+            return React.createElement(
+                'div',
+                null,
+                React.createElement('div', { className: 'page-header' }, React.createElement('h2', null, '数据域管理')),
+                React.createElement(
+                    'div',
+                    { className: 'table-operations' },
+                    React.createElement(Button, { type: 'primary', icon: React.createElement(PlusOutlined) }, '新增数据域')
+                ),
+                React.createElement(Table, { columns: columns, dataSource: dataSource, rowKey: 'id', pagination: { showTotal: (total) => `共 ${total} 条` } })
+            );
+        };
+
+        // ==================== 业务过程管理 ====================
+        const ProcessManagement = () => {
+            const [dataSource, setDataSource] = useState([...mockData.processes]);
+
+            const columns = [
+                { title: '过程编码', dataIndex: 'processCode', key: 'processCode', width: 150 },
+                { title: '过程名称', dataIndex: 'processName', key: 'processName', width: 200 },
+                { title: '所属数据域', dataIndex: 'domainName', key: 'domainName', width: 150 },
+                { title: '描述', dataIndex: 'description', key: 'description', ellipsis: true },
+                { title: '负责人', dataIndex: 'responsiblePerson', key: 'responsiblePerson', width: 120 },
+                {
+                    title: '操作',
+                    key: 'action',
+                    width: 180,
+                    fixed: 'right',
+                    render: () =>
+                        React.createElement(
+                            Space,
+                            { size: 'small' },
+                            React.createElement(Button, { type: 'link', size: 'small', icon: React.createElement(EditOutlined) }, '编辑'),
+                            React.createElement(Button, { type: 'link', size: 'small', danger: true, icon: React.createElement(DeleteOutlined) }, '删除')
+                        ),
+                },
+            ];
+
+            return React.createElement(
+                'div',
+                null,
+                React.createElement('div', { className: 'page-header' }, React.createElement('h2', null, '业务过程管理')),
+                React.createElement(
+                    'div',
+                    { className: 'table-operations' },
+                    React.createElement(Button, { type: 'primary', icon: React.createElement(PlusOutlined) }, '新增业务过程')
+                ),
+                React.createElement(Table, { columns: columns, dataSource: dataSource, rowKey: 'id', pagination: { showTotal: (total) => `共 ${total} 条` } })
+            );
+        };
+
+        // ==================== 数据源管理 ====================
+        const DataSourceManagement = () => {
+            const [dataSource, setDataSource] = useState([...mockData.dataSources]);
+
+            const columns = [
+                { title: '数据源编码', dataIndex: 'sourceCode', key: 'sourceCode', width: 150 },
+                { title: '数据源名称', dataIndex: 'sourceName', key: 'sourceName', width: 200 },
+                {
+                    title: '类型',
+                    dataIndex: 'sourceType',
+                    key: 'sourceType',
+                    width: 120,
+                    render: (type) => {
+                        const colorMap = { MySQL: 'blue', Hive: 'green', ClickHouse: 'purple', PostgreSQL: 'cyan' };
+                        return React.createElement(Tag, { color: colorMap[type] || 'default' }, type);
+                    },
+                },
+                {
+                    title: '环境',
+                    dataIndex: 'environment',
+                    key: 'environment',
+                    width: 100,
+                    render: (env) => {
+                        const colorMap = { DEV: 'blue', TEST: 'orange', PROD: 'red' };
+                        return React.createElement(Tag, { color: colorMap[env] }, env);
+                    },
+                },
+                { title: '连接地址', dataIndex: 'connectionUrl', key: 'connectionUrl', ellipsis: true },
+                { title: '负责人', dataIndex: 'responsiblePerson', key: 'responsiblePerson', width: 120 },
+                {
+                    title: '操作',
+                    key: 'action',
+                    width: 250,
+                    fixed: 'right',
+                    render: () =>
+                        React.createElement(
+                            Space,
+                            { size: 'small' },
+                            React.createElement(
+                                Button,
+                                {
+                                    type: 'link',
+                                    size: 'small',
+                                    icon: React.createElement(ApiOutlined),
+                                    onClick: () => message.success('连接测试成功'),
+                                },
+                                '测试'
+                            ),
+                            React.createElement(Button, { type: 'link', size: 'small', icon: React.createElement(EditOutlined) }, '编辑'),
+                            React.createElement(Button, { type: 'link', size: 'small', danger: true, icon: React.createElement(DeleteOutlined) }, '删除')
+                        ),
+                },
+            ];
+
+            return React.createElement(
+                'div',
+                null,
+                React.createElement('div', { className: 'page-header' }, React.createElement('h2', null, '数据源管理')),
+                React.createElement(
+                    'div',
+                    { className: 'table-operations' },
+                    React.createElement(Button, { type: 'primary', icon: React.createElement(PlusOutlined) }, '新增数据源')
+                ),
+                React.createElement(Table, { columns: columns, dataSource: dataSource, rowKey: 'id', pagination: { showTotal: (total) => `共 ${total} 条` } })
+            );
+        };
+
+        // ==================== 元数据管理 ====================
+        const MetadataManagement = () => {
+            const [dataSource, setDataSource] = useState([...mockData.metadataTables]);
+            const [selectedSourceId, setSelectedSourceId] = useState(1);
+            const [expandedRowKeys, setExpandedRowKeys] = useState([]);
+
+            const fieldColumns = [
+                { title: '字段名', dataIndex: 'fieldName', key: 'fieldName' },
+                { title: '字段类型', dataIndex: 'fieldType', key: 'fieldType' },
+                { title: '字段注释', dataIndex: 'fieldComment', key: 'fieldComment' },
+                {
+                    title: '是否主键',
+                    dataIndex: 'isPrimaryKey',
+                    key: 'isPrimaryKey',
+                    render: (val) => React.createElement(Tag, { color: val ? 'blue' : 'default' }, val ? '是' : '否'),
+                },
+                {
+                    title: '是否可空',
+                    dataIndex: 'isNullable',
+                    key: 'isNullable',
+                    render: (val) => React.createElement(Tag, { color: val ? 'default' : 'orange' }, val ? '是' : '否'),
+                },
+            ];
+
+            const tableColumns = [
+                { title: '表名', dataIndex: 'tableName', key: 'tableName', width: 250 },
+                { title: '表注释', dataIndex: 'tableComment', key: 'tableComment', ellipsis: true },
+                { title: '数据库', dataIndex: 'databaseName', key: 'databaseName', width: 150 },
+                {
+                    title: '表类型',
+                    dataIndex: 'tableType',
+                    key: 'tableType',
+                    width: 120,
+                    render: (type) => React.createElement(Tag, null, type || 'TABLE'),
+                },
+                { title: '更新时间', dataIndex: 'updateTime', key: 'updateTime', width: 180 },
+            ];
+
+            const expandedRowRender = (record) => {
+                const fields = mockData.metadataFields[record.id] || [];
+                return React.createElement(Table, {
+                    columns: fieldColumns,
+                    dataSource: fields,
+                    rowKey: 'id',
+                    pagination: false,
+                    size: 'small',
+                });
+            };
+
+            return React.createElement(
+                'div',
+                null,
+                React.createElement('div', { className: 'page-header' }, React.createElement('h2', null, '元数据管理')),
+                React.createElement(
+                    Card,
+                    { style: { marginBottom: 16 } },
+                    React.createElement(
+                        Space,
+                        { size: 'middle' },
+                        React.createElement('span', null, '数据源:'),
+                        React.createElement(
+                            Select,
+                            {
+                                style: { width: 300 },
+                                value: selectedSourceId,
+                                onChange: setSelectedSourceId,
+                            },
+                            mockData.dataSources.map((ds) =>
+                                React.createElement(Select.Option, { key: ds.id, value: ds.id }, ds.sourceName)
+                            )
+                        ),
+                        React.createElement(
+                            Button,
+                            {
+                                type: 'primary',
+                                icon: React.createElement(SyncOutlined),
+                                onClick: () => message.success('元数据同步成功'),
+                            },
+                            '同步元数据'
+                        )
+                    )
+                ),
+                React.createElement(Table, {
+                    columns: tableColumns,
+                    dataSource: dataSource,
+                    rowKey: 'id',
+                    expandable: {
+                        expandedRowRender,
+                        expandedRowKeys,
+                        onExpand: (expanded, record) => {
+                            setExpandedRowKeys(expanded ? [record.id] : []);
+                        },
+                    },
+                    pagination: { showTotal: (total) => `共 ${total} 条` },
+                })
+            );
+        };
+
+        // ==================== 原子指标管理 ====================
+        const AtomicMetricManagement = () => {
+            const [dataSource, setDataSource] = useState([...mockData.atomicMetrics]);
+
+            const getStatusTag = (status) => {
+                const statusConfig = {
+                    draft: { color: 'default', text: '草稿' },
+                    pending: { color: 'processing', text: '待审核' },
+                    published: { color: 'success', text: '已发布' },
+                    offline: { color: 'error', text: '已下线' },
+                };
+                const config = statusConfig[status];
+                return React.createElement(Tag, { color: config.color }, config.text);
+            };
+
+            const handleStatusChange = (record, newStatus) => {
+                const newData = dataSource.map(item =>
+                    item.id === record.id ? { ...item, status: newStatus } : item
+                );
+                setDataSource(newData);
+                message.success('状态更新成功');
+            };
+
+            const renderActions = (record) => {
+                const actions = [];
+                if (record.status === 'draft') {
+                    actions.push(
+                        React.createElement(Button, { key: 'edit', type: 'link', size: 'small', icon: React.createElement(EditOutlined) }, '编辑'),
+                        React.createElement(
+                            Button,
+                            {
+                                key: 'submit',
+                                type: 'link',
+                                size: 'small',
+                                icon: React.createElement(SendOutlined),
+                                onClick: () => handleStatusChange(record, 'pending'),
+                            },
+                            '提交审核'
+                        ),
+                        React.createElement(Button, { key: 'delete', type: 'link', size: 'small', danger: true, icon: React.createElement(DeleteOutlined) }, '删除')
+                    );
+                } else if (record.status === 'pending') {
+                    actions.push(
+                        React.createElement(
+                            Button,
+                            {
+                                key: 'approve',
+                                type: 'link',
+                                size: 'small',
+                                icon: React.createElement(CheckOutlined),
+                                onClick: () => handleStatusChange(record, 'published'),
+                            },
+                            '通过'
+                        ),
+                        React.createElement(
+                            Button,
+                            {
+                                key: 'reject',
+                                type: 'link',
+                                size: 'small',
+                                danger: true,
+                                icon: React.createElement(CloseOutlined),
+                                onClick: () => handleStatusChange(record, 'draft'),
+                            },
+                            '驳回'
+                        )
+                    );
+                } else if (record.status === 'published') {
+                    actions.push(
+                        React.createElement(
+                            Button,
+                            {
+                                key: 'offline',
+                                type: 'link',
+                                size: 'small',
+                                danger: true,
+                                icon: React.createElement(CloudUploadOutlined),
+                                onClick: () => handleStatusChange(record, 'offline'),
+                            },
+                            '下线'
+                        )
+                    );
+                }
+                return React.createElement(Space, { size: 'small' }, ...actions);
+            };
+
+            const columns = [
+                { title: '指标编码', dataIndex: 'metricCode', key: 'metricCode', width: 150, fixed: 'left' },
+                { title: '指标名称', dataIndex: 'metricName', key: 'metricName', width: 200, fixed: 'left' },
+                { title: '业务过程', dataIndex: 'businessProcessName', key: 'businessProcessName', width: 150 },
+                { title: '聚合类型', dataIndex: 'aggregationType', key: 'aggregationType', width: 100 },
+                { title: '数据类型', dataIndex: 'dataType', key: 'dataType', width: 100 },
+                { title: '来源表', dataIndex: 'sourceTable', key: 'sourceTable', width: 150 },
+                { title: '来源字段', dataIndex: 'sourceField', key: 'sourceField', width: 120 },
+                { title: '负责人', dataIndex: 'responsiblePerson', key: 'responsiblePerson', width: 100 },
+                {
+                    title: '状态',
+                    dataIndex: 'status',
+                    key: 'status',
+                    width: 100,
+                    render: (status) => getStatusTag(status),
+                },
+                {
+                    title: '操作',
+                    key: 'action',
+                    width: 250,
+                    fixed: 'right',
+                    render: (_, record) => renderActions(record),
+                },
+            ];
+
+            return React.createElement(
+                'div',
+                null,
+                React.createElement('div', { className: 'page-header' }, React.createElement('h2', null, '原子指标管理')),
+                React.createElement(
+                    Card,
+                    { style: { marginBottom: 16 } },
+                    React.createElement(
+                        'div',
+                        { style: { marginBottom: 16 } },
+                        React.createElement('h4', { style: { margin: '0 0 8px 0' } }, '💡 状态流转说明：'),
+                        React.createElement(
+                            Space,
+                            { size: 'large' },
+                            React.createElement('span', null, '草稿', React.createElement('span', { style: { margin: '0 8px' } }, '→'), '提交审核'),
+                            React.createElement('span', null, '待审核', React.createElement('span', { style: { margin: '0 8px' } }, '→'), '通过/驳回'),
+                            React.createElement('span', null, '已发布', React.createElement('span', { style: { margin: '0 8px' } }, '→'), '下线')
+                        )
+                    ),
+                    React.createElement(
+                        'div',
+                        { className: 'table-operations' },
+                        React.createElement(Button, { type: 'primary', icon: React.createElement(PlusOutlined) }, '新增原子指标')
+                    )
+                ),
+                React.createElement(Table, {
+                    columns: columns,
+                    dataSource: dataSource,
+                    rowKey: 'id',
+                    scroll: { x: 1500 },
+                    pagination: { showTotal: (total) => `共 ${total} 条` },
+                })
+            );
+        };
+
+        // ==================== 派生指标管理 ====================
+        const DerivedMetricManagement = () => {
+            const [dataSource, setDataSource] = useState([...mockData.derivedMetrics]);
+
+            const getStatusTag = (status) => {
+                const statusConfig = {
+                    draft: { color: 'default', text: '草稿' },
+                    pending: { color: 'processing', text: '待审核' },
+                    published: { color: 'success', text: '已发布' },
+                    offline: { color: 'error', text: '已下线' },
+                };
+                const config = statusConfig[status];
+                return React.createElement(Tag, { color: config.color }, config.text);
+            };
+
+            const handleStatusChange = (record, newStatus) => {
+                const newData = dataSource.map(item =>
+                    item.id === record.id ? { ...item, status: newStatus } : item
+                );
+                setDataSource(newData);
+                message.success('状态更新成功');
+            };
+
+            const renderActions = (record) => {
+                const actions = [];
+                if (record.status === 'draft') {
+                    actions.push(
+                        React.createElement(Button, { key: 'edit', type: 'link', size: 'small' }, '编辑'),
+                        React.createElement(
+                            Button,
+                            {
+                                key: 'submit',
+                                type: 'link',
+                                size: 'small',
+                                onClick: () => handleStatusChange(record, 'pending'),
+                            },
+                            '提交审核'
+                        )
+                    );
+                } else if (record.status === 'pending') {
+                    actions.push(
+                        React.createElement(
+                            Button,
+                            {
+                                key: 'approve',
+                                type: 'link',
+                                size: 'small',
+                                onClick: () => handleStatusChange(record, 'published'),
+                            },
+                            '通过'
+                        ),
+                        React.createElement(
+                            Button,
+                            {
+                                key: 'reject',
+                                type: 'link',
+                                size: 'small',
+                                danger: true,
+                                onClick: () => handleStatusChange(record, 'draft'),
+                            },
+                            '驳回'
+                        )
+                    );
+                } else if (record.status === 'published') {
+                    actions.push(
+                        React.createElement(
+                            Button,
+                            {
+                                key: 'offline',
+                                type: 'link',
+                                size: 'small',
+                                danger: true,
+                                onClick: () => handleStatusChange(record, 'offline'),
+                            },
+                            '下线'
+                        )
+                    );
+                }
+                return React.createElement(Space, { size: 'small' }, ...actions);
+            };
+
+            const columns = [
+                { title: '指标编码', dataIndex: 'metricCode', key: 'metricCode', width: 150, fixed: 'left' },
+                { title: '指标名称', dataIndex: 'metricName', key: 'metricName', width: 200, fixed: 'left' },
+                { title: '业务过程', dataIndex: 'businessProcessName', key: 'businessProcessName', width: 150 },
+                { title: '计算公式', dataIndex: 'calculationFormula', key: 'calculationFormula', width: 250, ellipsis: true },
+                {
+                    title: '时间周期',
+                    dataIndex: 'timePeriod',
+                    key: 'timePeriod',
+                    width: 150,
+                    render: (period) => {
+                        const typeMap = {
+                            THIS_MONTH: '本月',
+                            THIS_WEEK: '本周',
+                            LAST_N_DAYS: `最近${period.value || 'N'}天`,
+                            THIS_QUARTER: '本季度',
+                            THIS_YEAR: '本年',
+                        };
+                        return typeMap[period.type] || period.type;
+                    },
+                },
+                { title: '负责人', dataIndex: 'responsiblePerson', key: 'responsiblePerson', width: 100 },
+                {
+                    title: '状态',
+                    dataIndex: 'status',
+                    key: 'status',
+                    width: 100,
+                    render: (status) => getStatusTag(status),
+                },
+                {
+                    title: '操作',
+                    key: 'action',
+                    width: 250,
+                    fixed: 'right',
+                    render: (_, record) => renderActions(record),
+                },
+            ];
+
+            return React.createElement(
+                'div',
+                null,
+                React.createElement('div', { className: 'page-header' }, React.createElement('h2', null, '派生指标管理')),
+                React.createElement(
+                    Card,
+                    { style: { marginBottom: 16 } },
+                    React.createElement('div', { style: { marginBottom: 16 } }, React.createElement('h4', { style: { margin: '0 0 8px 0' } }, '📊 派生指标说明：'), React.createElement('p', { style: { margin: 0, color: '#666' } }, '派生指标基于原子指标组合计算得出，支持配置时间周期和限定条件，可实现复杂的业务指标计算。')),
+                    React.createElement(
+                        'div',
+                        { className: 'table-operations' },
+                        React.createElement(Button, { type: 'primary', icon: React.createElement(PlusOutlined) }, '新增派生指标')
+                    )
+                ),
+                React.createElement(Table, {
+                    columns: columns,
+                    dataSource: dataSource,
+                    rowKey: 'id',
+                    scroll: { x: 1500 },
+                    pagination: { showTotal: (total) => `共 ${total} 条` },
+                })
+            );
+        };
+
+        // 渲染应用
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(React.createElement(App));
+    </script>
+</body>
+</html>
